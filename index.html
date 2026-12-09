@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mural de Recados</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f4f1ea;color:#2b2b2b;line-height:1.5;padding:24px 16px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:1.8rem}
+.sub{color:#6b6b6b;margin-bottom:24px}
+form{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:28px}
+label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid #d6d2c8;border-radius:8px;font:inherit}
+textarea{min-height:90px}
+button{margin-top:14px;background:#1f6f5c;color:#fff;border:0;border-radius:8px;padding:11px 20px;font:inherit;font-weight:600}
+#status{margin-top:10px;font-size:.9rem}
+.erro{color:#b3261e}.ok{color:#1f6f5c}
+.recado{background:#fff;border-left:4px solid #1f6f5c;border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.autor{font-weight:700}.data{color:#8a8a8a;font-size:.8rem}
+.recado p{margin-top:6px;white-space:pre-wrap;word-wrap:break-word}
+.vazio{color:#8a8a8a;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Mural de Recados</h1>
+<p class="sub">Site no GitHub Pages + banco de dados no Supabase</p>
+<form id="form">
+<label for="nome">Seu nome</label>
+<input id="nome" maxlength="60" required>
+<label for="mensagem">Mensagem</label>
+<textarea id="mensagem" maxlength="500" required></textarea>
+<button type="submit" id="btn">Enviar recado</button>
+<div id="status"></div>
+</form>
+<h2 style="margin-bottom:12px;font-size:1.2rem">Recados</h2>
+<div id="lista"><p class="vazio">Carregando...</p></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== CONEXÃO COM O SUPABASE =====
+const SUPABASE_URL = 'https://subroapbphwmptwvrggf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7_L3UHfGTTI66jPeEeEYUg_uMfhnpjU';
+const banco = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const lista = document.getElementById('lista');
+const form = document.getElementById('form');
+const btn = document.getElementById('btn');
+const status = document.getElementById('status');
+
+// LER do banco
+async function carregar() {
+  const { data, error } = await banco.from('recados').select('*').order('criado_em', { ascending: false });
+  lista.innerHTML = '';
+  if (error) { lista.innerHTML = '<p class="vazio erro"></p>'; lista.firstChild.textContent = 'Erro: ' + error.message; return; }
+  if (data.length === 0) { lista.innerHTML = '<p class="vazio">Nenhum recado ainda. Seja o primeiro!</p>'; return; }
+  data.forEach(r => {
+    const d = document.createElement('div'); d.className = 'recado';
+    const a = document.createElement('span'); a.className = 'autor'; a.textContent = r.nome;
+    const t = document.createElement('span'); t.className = 'data'; t.textContent = ' · ' + new Date(r.criado_em).toLocaleString('pt-BR');
+    const p = document.createElement('p'); p.textContent = r.mensagem;
+    d.append(a, t, p); lista.appendChild(d);
+  });
+}
+
+// GRAVAR no banco
+form.addEventListener('submit', async e => {
+  e.preventDefault(); btn.disabled = true; status.textContent = 'Enviando...'; status.className = '';
+  const { error } = await banco.from('recados').insert({
+    nome: document.getElementById('nome').value.trim(),
+    mensagem: document.getElementById('mensagem').value.trim()
+  });
+  btn.disabled = false;
+  if (error) { status.textContent = 'Erro: ' + error.message; status.className = 'erro'; return; }
+  status.textContent = 'Recado enviado!'; status.className = 'ok'; form.reset(); carregar();
+});
+
+carregar();
+</script>
+</body>
+</html>
